@@ -22,7 +22,7 @@ jobs:
           git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib includes/pawn
           git clone --depth 1 https://github.com/pawn-lang/samp-stdlib includes/samp
 
-            - name: Compilar
+      - name: Compilar
         run: |
           set -e
           ls -la Meu.pwn
@@ -33,7 +33,6 @@ jobs:
             -i"$PWD/includes/samp" \
             -i"$PWD/includes/pawn" \
             -o"$PWD/meteste.amx"
-
 
       - uses: actions/upload-artifact@v4
         if: always()
