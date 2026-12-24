@@ -1,6 +1,8 @@
 #include <a_samp>
 
 new bool:Logado[MAX_PLAYERS];
+new bool:ModoAdmin[MAX_PLAYERS];
+new SkinAntiga[MAX_PLAYERS];
 new Tentativas[MAX_PLAYERS];
 
 main() {}
@@ -39,6 +41,7 @@ public OnGameModeInit()
 public OnPlayerConnect(playerid)
 {
     Logado[playerid] = false;
+    ModoAdmin[playerid] = false;
     Tentativas[playerid] = 0;
     MostrarLogin(playerid);
     return 1;
@@ -50,9 +53,64 @@ public OnPlayerRequestSpawn(playerid)
     return 1;
 }
 
+public OnPlayerSpawn(playerid)
+{
+    if (ModoAdmin[playerid]) SetPlayerSkin(playerid, 217);
+    return 1;
+}
+
 public OnPlayerText(playerid, text[])
 {
     if (!Logado[playerid]) return 0;
+    new nome[MAX_PLAYER_NAME], msg[144];
+    GetPlayerName(playerid, nome, sizeof(nome));
+    format(msg, sizeof(msg), "%s: %s", nome, text);
+    SendClientMessageToAll(-1, msg);
+    return 0;
+}
+
+public OnPlayerCommandText(playerid, cmdtext[])
+{
+    if (!Logado[playerid]) return 1;
+
+    if (!strcmp(cmdtext, "/admin", true))
+    {
+        if (!IsPlayerAdmin(playerid))
+        {
+            SendClientMessage(playerid, -1, "Voce nao e admin.");
+            return 1;
+        }
+        if (!ModoAdmin[playerid])
+        {
+            ModoAdmin[playerid] = true;
+            SkinAntiga[playerid] = GetPlayerSkin(playerid);
+            SetPlayerSkin(playerid, 217);
+            SendClientMessage(playerid, -1, "Modo admin ligado. Marque o mapa para teleportar.");
+        }
+        else
+        {
+            ModoAdmin[playerid] = false;
+            SetPlayerSkin(playerid, SkinAntiga[playerid]);
+            SendClientMessage(playerid, -1, "Modo admin desligado.");
+        }
+        return 1;
+    }
+
+    if (!strcmp(cmdtext, "/carro", true))
+    {
+        new Float:x, Float:y, Float:z, Float:a;
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+        new carro = CreateVehicle(411, x, y, z, a, -1, -1, -1);
+        PutPlayerInVehicle(playerid, carro, 0);
+        return 1;
+    }
+    return 0;
+}
+
+public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
+{
+    if (ModoAdmin[playerid]) SetPlayerPosFindZ(playerid, fX, fY, fZ);
     return 1;
 }
 
