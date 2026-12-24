@@ -17,9 +17,8 @@ jobs:
       - name: Compilar
         run: |
           export LD_LIBRARY_PATH=$PWD/pawnc-3.10.10-linux/lib
-          ./pawnc-3.10.10-linux/bin/pawncc Meu.pwn -isamp-stdlib -ipawn-stdlib -ometeste.amx
+          ./pawnc-3.10.10-linux/bin/pawncc meu.pwn -isamp-stdlib -ipawn-stdlib -ometeste.amx
       - uses: actions/upload-artifact@v4
         with:
           name: gamemode
           path: meteste.amx
-Isso aí é o que está lá no compilar YML. Se você fazer as mudanças aí para poder fazer o que você está dizendo.
