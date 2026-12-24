@@ -25,21 +25,10 @@ jobs:
       - name: Compilar
         run: |
           set -e
-          echo "=== ARQUIVOS NO REPO ==="
-          ls -la
-          PWN_FILE=$(find . -maxdepth 3 -type f -iname "*.pwn*" | head -n 1)
-          echo "Arquivo encontrado: [$PWN_FILE]"
-          if [ -z "$PWN_FILE" ]; then
-            echo "Nenhum arquivo .pwn encontrado!"
-            exit 1
-          fi
-          sed -i 's/\r$//' "$PWN_FILE"
+          sed -i 's/\r$//' meu.pwn
           export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
           chmod +x ./pawnc/bin/pawncc
-          ./pawnc/bin/pawncc "$PWN_FILE" \
-            -i"$PWD/includes/samp" \
-            -i"$PWD/includes/pawn" \
-            -o"$PWD/meteste.amx"
+          ./pawnc/bin/pawncc meu.pwn -iincludes/samp -iincludes/pawn -ometeste.amx
 
       - uses: actions/upload-artifact@v4
         if: always()
