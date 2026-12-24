@@ -587,24 +587,3 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         if (!strcmp(cmd, "/ir", true)) Levar(playerid, alvo);
         else if (!strcmp(cmd, "/tr
-    new File:f = fopen(arquivo, io_read);
-    if (!f) return 1;
-    fread(f, dados);
-    fclose(f);
-
-    for (new i = 0; i < 16; i++) salt[i] = dados[i];
-    SHA256_PassHash(inputtext, salt, hash, sizeof(hash));
-
-    if (strlen(dados) >= 80 && !strcmp(hash, dados[16], false, 64))
-    {
-        Entrar(playerid);
-    }
-    else
-    {
-        Tentativas[playerid]++;
-        if (Tentativas[playerid] >= 3) return Kick(playerid);
-        SendClientMessage(playerid, -1, "Senha errada!");
-        MostrarLogin(playerid);
-    }
-    return 1;
-}
