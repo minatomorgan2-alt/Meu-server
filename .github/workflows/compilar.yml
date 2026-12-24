@@ -1,24 +1,42 @@
 name: Compilar
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Preparar
         run: |
+          set -e
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y libc6:i386
+          sudo apt-get install -y libc6:i386 wget tar git
+
           wget -q https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
-          tar -xzf pawnc-3.10.10-linux.tar.gz
-          git clone --depth 1 https://github.com/pawn-lang/samp-stdlib
-          git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib
+          mkdir -p pawnc
+          tar -xzf pawnc-3.10.10-linux.tar.gz -C pawnc --strip-components=1
+
+          mkdir -p includes
+          git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib includes/pawn
+          git clone --depth 1 https://github.com/pawn-lang/samp-stdlib includes/samp
+
       - name: Compilar
         run: |
-          export LD_LIBRARY_PATH=$PWD/pawnc-3.10.10-linux/lib
-          ./pawnc-3.10.10-linux/bin/pawncc meu.pwn -isamp-stdlib -ipawn-stdlib -ometeste.amx
+          set -e
+          ls -la meu.pwn
+          export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
+          chmod +x ./pawnc/bin/pawncc
+          ./pawnc/bin/pawncc meu.pwn \
+            -iincludes/samp \
+            -iincludes/pawn \
+            -o"$PWD/meteste.amx" \
+            -; -(
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: gamemode
           path: meteste.amx
+          if-no-files-found: error
