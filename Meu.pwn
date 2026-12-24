@@ -1,5 +1,5 @@
 #include <a_samp>
-#define DONO "SeuNick"
+#define DONO "Morgan"
 
 new bool:Logado[MAX_PLAYERS];
 new bool:ModoAdmin[MAX_PLAYERS];
