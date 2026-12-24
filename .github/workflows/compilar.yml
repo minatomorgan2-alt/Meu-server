@@ -25,11 +25,18 @@ jobs:
       - name: Compilar
         run: |
           set -e
-          ls -la Meu.pwn
-          sed -i 's/\r$//' Meu.pwn
+          echo "=== ARQUIVOS NO REPO ==="
+          ls -la
+          PWN_FILE=$(find . -maxdepth 3 -type f -iname "*.pwn*" | head -n 1)
+          echo "Arquivo encontrado: [$PWN_FILE]"
+          if [ -z "$PWN_FILE" ]; then
+            echo "Nenhum arquivo .pwn encontrado!"
+            exit 1
+          fi
+          sed -i 's/\r$//' "$PWN_FILE"
           export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
           chmod +x ./pawnc/bin/pawncc
-          ./pawnc/bin/pawncc "$PWD/Meu.pwn" \
+          ./pawnc/bin/pawncc "$PWN_FILE" \
             -i"$PWD/includes/samp" \
             -i"$PWD/includes/pawn" \
             -o"$PWD/meteste.amx"
