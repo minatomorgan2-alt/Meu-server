@@ -12,11 +12,12 @@ jobs:
           set -e
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y libc6:i386 libstdc++6:i386 wget tar git
+          sudo apt-get install -y libc6:i386 libstdc++6:i386 wget tar git gdb
 
           wget -q https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
           mkdir -p pawnc
           tar -xzf pawnc-3.10.10-linux.tar.gz -C pawnc --strip-components=1
+          chmod +x ./pawnc/bin/pawncc
 
           mkdir -p includes
           git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib includes/pawn
@@ -24,12 +25,27 @@ jobs:
 
       - name: Compilar
         run: |
-          set -e
-          file ./pawnc/bin/pawncc || true
-          ldd ./pawnc/bin/pawncc || true
-          export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
-          chmod +x ./pawnc/bin/pawncc
-          ./pawnc/bin/pawncc meu.pwn -iincludes/samp/ -iincludes/pawn/ -ometeste.amx
+          export LD_LIBRARY_PATH="$PWD/pawnc/lib"
+
+          echo "===== TESTE 1: codigo vazio ====="
+          echo 'main() {}' > teste.pwn
+          if ./pawnc/bin/pawncc teste.pwn -oteste.amx; then
+            echo "TESTE 1 PASSOU"
+          else
+            echo "TESTE 1 FALHOU"
+            gdb -batch -ex run -ex bt --args ./pawnc/bin/pawncc teste.pwn -oteste.amx
+            exit 1
+          fi
+
+          echo "===== TESTE 2: seu codigo ====="
+          ARGS="meu.pwn -iincludes/samp/ -iincludes/pawn/ -ometeste.amx"
+          if ./pawnc/bin/pawncc $ARGS; then
+            echo "TESTE 2 PASSOU"
+          else
+            echo "TESTE 2 FALHOU"
+            gdb -batch -ex run -ex bt --args ./pawnc/bin/pawncc $ARGS
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
