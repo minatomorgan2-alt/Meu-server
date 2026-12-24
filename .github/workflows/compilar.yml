@@ -16,13 +16,10 @@ jobs:
           git clone --depth 1 https://github.com/pawn-lang/pawn-stdlib
       - name: Compilar
         run: |
-          sed -i '1s/^\xef\xbb\xbf//; s/\xc2\xa0/ /g' Meu.pwn
-          wc -lc Meu.pwn
-          md5sum Meu.pwn
-          LC_ALL=C grep -nP '[^\x00-\x7F]' Meu.pwn | head || true
           export LD_LIBRARY_PATH=$PWD/pawnc-3.10.10-linux/lib
           ./pawnc-3.10.10-linux/bin/pawncc Meu.pwn -isamp-stdlib -ipawn-stdlib -ometeste.amx
       - uses: actions/upload-artifact@v4
         with:
           name: gamemode
           path: meteste.amx
+Isso aí é o que está lá no compilar YML. Se você fazer as mudanças aí para poder fazer o que você está dizendo.
