@@ -25,14 +25,12 @@ jobs:
       - name: Compilar
         run: |
           set -e
-          ls -la meu.pwn
           export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
           chmod +x ./pawnc/bin/pawncc
-          ./pawnc/bin/pawncc meu.pwn \
+          ./pawnc/bin/pawncc Meu.pwn \
             -iincludes/samp \
             -iincludes/pawn \
-            -o"$PWD/meteste.amx" \
-            -; -(
+            -o"$PWD/meteste.amx"
 
       - uses: actions/upload-artifact@v4
         if: always()
