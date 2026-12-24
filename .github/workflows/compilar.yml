@@ -12,7 +12,7 @@ jobs:
           set -e
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y libc6:i386 wget tar git
+          sudo apt-get install -y libc6:i386 libstdc++6:i386 wget tar git
 
           wget -q https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
           mkdir -p pawnc
@@ -25,10 +25,11 @@ jobs:
       - name: Compilar
         run: |
           set -e
-          sed -i 's/\r$//' meu.pwn
+          file ./pawnc/bin/pawncc || true
+          ldd ./pawnc/bin/pawncc || true
           export LD_LIBRARY_PATH="$PWD/pawnc/lib:${LD_LIBRARY_PATH:-}"
           chmod +x ./pawnc/bin/pawncc
-          ./pawnc/bin/pawncc meu.pwn -iincludes/samp -iincludes/pawn -ometeste.amx
+          ./pawnc/bin/pawncc meu.pwn -iincludes/samp/ -iincludes/pawn/ -ometeste.amx
 
       - uses: actions/upload-artifact@v4
         if: always()
