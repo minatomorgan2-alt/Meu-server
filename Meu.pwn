@@ -1,15 +1,21 @@
 #include <a_samp>
-#define DONO "Morgan"
+#define DONO "SeuNick"
 
 new bool:Logado[MAX_PLAYERS];
 new bool:ModoAdmin[MAX_PLAYERS];
+new bool:Congelado[MAX_PLAYERS];
 new SkinAntiga[MAX_PLAYERS];
 new Tentativas[MAX_PLAYERS];
+new CarroAdmin[MAX_PLAYERS];
+new Text3D:Etiqueta[MAX_PLAYERS];
+
+forward Expulsar(playerid, banir);
 
 main() {}
 
-stock EhDono(playerid)
+stock EhAdmin(playerid)
 {
+    if (IsPlayerAdmin(playerid)) return 1;
     new nome[MAX_PLAYER_NAME];
     GetPlayerName(playerid, nome, sizeof(nome));
     return !strcmp(nome, DONO, false);
@@ -35,9 +41,42 @@ stock MostrarLogin(playerid)
 stock Entrar(playerid)
 {
     Logado[playerid] = true;
-    SendClientMessage(playerid, -1, "Bem-vindo!");
+    SendClientMessage(playerid, 0x33FF33FF, "Bem-vindo!");
     SetSpawnInfo(playerid, 255, 0, 1682.5, -2328.0, 13.55, 0.0, 0, 0, 0, 0, 0, 0);
     SpawnPlayer(playerid);
+}
+
+stock ApagarCarro(playerid)
+{
+    if (CarroAdmin[playerid]) DestroyVehicle(CarroAdmin[playerid]);
+    CarroAdmin[playerid] = 0;
+}
+
+stock LigarAdmin(playerid)
+{
+    ModoAdmin[playerid] = true;
+    SkinAntiga[playerid] = GetPlayerSkin(playerid);
+    SetPlayerSkin(playerid, 217);
+    SetPlayerHealth(playerid, 100000.0);
+    Etiqueta[playerid] = Create3DTextLabel("ADMIN EM SERVICO", 0xFF3333FF, 0.0, 0.0, 0.0, 30.0, 0, 0);
+    Attach3DTextLabelToPlayer(Etiqueta[playerid], playerid, 0.0, 0.0, 0.4);
+}
+
+stock DesligarAdmin(playerid)
+{
+    ModoAdmin[playerid] = false;
+    SetPlayerSkin(playerid, SkinAntiga[playerid]);
+    SetPlayerHealth(playerid, 100.0);
+    Delete3DTextLabel(Etiqueta[playerid]);
+}
+
+stock Levar(quem, destino)
+{
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(destino, x, y, z);
+    SetPlayerInterior(quem, GetPlayerInterior(destino));
+    SetPlayerVirtualWorld(quem, GetPlayerVirtualWorld(destino));
+    SetPlayerPos(quem, x + 1.5, y, z);
 }
 
 public OnGameModeInit()
@@ -50,8 +89,19 @@ public OnPlayerConnect(playerid)
 {
     Logado[playerid] = false;
     ModoAdmin[playerid] = false;
+    Congelado[playerid] = false;
     Tentativas[playerid] = 0;
+    CarroAdmin[playerid] = 0;
     MostrarLogin(playerid);
+    return 1;
+}
+
+public OnPlayerDisconnect(playerid, reason)
+{
+    ApagarCarro(playerid);
+    if (ModoAdmin[playerid]) Delete3DTextLabel(Etiqueta[playerid]);
+    ModoAdmin[playerid] = false;
+    Logado[playerid] = false;
     return 1;
 }
 
@@ -63,7 +113,12 @@ public OnPlayerRequestSpawn(playerid)
 
 public OnPlayerSpawn(playerid)
 {
-    if (ModoAdmin[playerid]) SetPlayerSkin(playerid, 217);
+    if (ModoAdmin[playerid])
+    {
+        SetPlayerSkin(playerid, 217);
+        SetPlayerHealth(playerid, 100000.0);
+    }
+    if (Congelado[playerid]) TogglePlayerControllable(playerid, 0);
     return 1;
 }
 
@@ -72,7 +127,7 @@ public OnPlayerText(playerid, text[])
     if (!Logado[playerid]) return 0;
     new nome[MAX_PLAYER_NAME], msg[144];
     GetPlayerName(playerid, nome, sizeof(nome));
-    format(msg, sizeof(msg), "%s: %s", nome, text);
+    format(msg, sizeof(msg), "%s [%d]: %s", nome, playerid, text);
     SendClientMessageToAll(-1, msg);
     return 0;
 }
@@ -81,39 +136,137 @@ public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!Logado[playerid]) return 1;
 
-    if (!strcmp(cmdtext, "/admin", true))
+    new cmd[20], params[128], i;
+    while (cmdtext[i] > ' ' && i < 19)
     {
-        if (!IsPlayerAdmin(playerid) && !EhDono(playerid))
-        {
-            SendClientMessage(playerid, -1, "Voce nao e admin.");
-            return 1;
-        }
-        if (!ModoAdmin[playerid])
-        {
-            ModoAdmin[playerid] = true;
-            SkinAntiga[playerid] = GetPlayerSkin(playerid);
-            SetPlayerSkin(playerid, 217);
-            SendClientMessage(playerid, -1, "Modo admin ligado. Marque o mapa para teleportar.");
-        }
-        else
-        {
-            ModoAdmin[playerid] = false;
-            SetPlayerSkin(playerid, SkinAntiga[playerid]);
-            SendClientMessage(playerid, -1, "Modo admin desligado.");
-        }
+        cmd[i] = cmdtext[i];
+        i++;
+    }
+    while (cmdtext[i] == ' ') i++;
+    strmid(params, cmdtext, i, strlen(cmdtext), sizeof(params));
+
+    new bool:precisaAlvo = !strcmp(cmd, "/ir", true) || !strcmp(cmd, "/trazer", true)
+        || !strcmp(cmd, "/vida", true) || !strcmp(cmd, "/congelar", true)
+        || !strcmp(cmd, "/kick", true) || !strcmp(cmd, "/ban", true);
+
+    if (!precisaAlvo && strcmp(cmd, "/admin", true) && strcmp(cmd, "/acmds", true)
+        && strcmp(cmd, "/carro", true) && strcmp(cmd, "/dcarro", true)
+        && strcmp(cmd, "/reparar", true) && strcmp(cmd, "/aviso", true)
+        && strcmp(cmd, "/limparchat", true)) return 0;
+
+    if (!EhAdmin(playerid))
+    {
+        SendClientMessage(playerid, 0xFF3333FF, "Voce nao e admin.");
         return 1;
     }
 
-    if (!strcmp(cmdtext, "/carro", true))
+    if (!strcmp(cmd, "/admin", true))
     {
+        if (ModoAdmin[playerid]) DesligarAdmin(playerid);
+        else LigarAdmin(playerid);
+        SendClientMessage(playerid, 0xFFFF00FF, ModoAdmin[playerid] ? ("Modo admin LIGADO. Veja /acmds") : ("Modo admin DESLIGADO."));
+        return 1;
+    }
+
+    if (!strcmp(cmd, "/acmds", true))
+    {
+        new lista[512];
+        strcat(lista, "/admin - liga e desliga o modo admin\n/ir ID - vai ate o jogador\n/trazer ID - puxa o jogador\n");
+        strcat(lista, "/vida ID - enche vida e colete\n/congelar ID - congela e descongela\n/kick ID motivo\n/ban ID motivo\n");
+        strcat(lista, "/carro MODELO - cria veiculo (400 a 611)\n/dcarro - apaga seu veiculo\n/reparar - conserta o veiculo\n");
+        strcat(lista, "/aviso texto - anuncio para todos\n/limparchat - limpa o chat");
+        ShowPlayerDialog(playerid, 3, DIALOG_STYLE_MSGBOX, "Comandos de Admin", lista, "Fechar", "");
+        return 1;
+    }
+
+    if (!ModoAdmin[playerid])
+    {
+        SendClientMessage(playerid, 0xFF3333FF, "Ligue o modo admin primeiro: /admin");
+        return 1;
+    }
+
+    if (precisaAlvo)
+    {
+        new alvo = strval(params), p;
+        while (params[p] >= '0' && params[p] <= '9') p++;
+        if (p == 0 || params[p] > ' ' || !IsPlayerConnected(alvo))
+        {
+            SendClientMessage(playerid, 0xFF3333FF, "Use: /comando ID (veja o ID no placar).");
+            return 1;
+        }
+        while (params[p] == ' ') p++;
+
+        if (!strcmp(cmd, "/ir", true)) Levar(playerid, alvo);
+        else if (!strcmp(cmd, "/trazer", true)) Levar(alvo, playerid);
+        else if (!strcmp(cmd, "/vida", true))
+        {
+            SetPlayerHealth(alvo, ModoAdmin[alvo] ? 100000.0 : 100.0);
+            SetPlayerArmour(alvo, 100.0);
+        }
+        else if (!strcmp(cmd, "/congelar", true))
+        {
+            Congelado[alvo] = !Congelado[alvo];
+            TogglePlayerControllable(alvo, !Congelado[alvo]);
+        }
+        else
+        {
+            if (EhAdmin(alvo))
+            {
+                SendClientMessage(playerid, 0xFF3333FF, "Voce nao pode punir um admin.");
+                return 1;
+            }
+            new nome[MAX_PLAYER_NAME], msg[144];
+            new banir = !strcmp(cmd, "/ban", true);
+            GetPlayerName(alvo, nome, sizeof(nome));
+            format(msg, sizeof(msg), "%s foi %s. Motivo: %.60s", nome, banir ? ("banido") : ("expulso"), params[p] ? (params[p]) : ("nao informado"));
+            SendClientMessageToAll(0xFF6600FF, msg);
+            SetTimerEx("Expulsar", 500, false, "ii", alvo, banir);
+            return 1;
+        }
+        SendClientMessage(playerid, 0x33FF33FF, "Feito!");
+        return 1;
+    }
+
+    if (!strcmp(cmd, "/carro", true))
+    {
+        new modelo = strval(params);
+        if (modelo < 400 || modelo > 611)
+        {
+            SendClientMessage(playerid, 0xFF3333FF, "Use: /carro MODELO (ex: /carro 411)");
+            return 1;
+        }
         new Float:x, Float:y, Float:z, Float:a;
         GetPlayerPos(playerid, x, y, z);
         GetPlayerFacingAngle(playerid, a);
-        new carro = CreateVehicle(411, x, y, z, a, -1, -1, -1);
-        PutPlayerInVehicle(playerid, carro, 0);
-        return 1;
+        ApagarCarro(playerid);
+        CarroAdmin[playerid] = CreateVehicle(modelo, x, y, z, a, -1, -1, -1);
+        LinkVehicleToInterior(CarroAdmin[playerid], GetPlayerInterior(playerid));
+        SetVehicleVirtualWorld(CarroAdmin[playerid], GetPlayerVirtualWorld(playerid));
+        PutPlayerInVehicle(playerid, CarroAdmin[playerid], 0);
     }
-    return 0;
+    else if (!strcmp(cmd, "/dcarro", true)) ApagarCarro(playerid);
+    else if (!strcmp(cmd, "/reparar", true))
+    {
+        if (IsPlayerInAnyVehicle(playerid)) RepairVehicle(GetPlayerVehicleID(playerid));
+    }
+    else if (!strcmp(cmd, "/aviso", true))
+    {
+        if (!params[0]) return SendClientMessage(playerid, 0xFF3333FF, "Use: /aviso texto");
+        new msg[144];
+        format(msg, sizeof(msg), "[AVISO] %s", params);
+        SendClientMessageToAll(0xFFFF00FF, msg);
+    }
+    else
+    {
+        for (new l = 0; l < 30; l++) SendClientMessageToAll(-1, " ");
+    }
+    return 1;
+}
+
+public Expulsar(playerid, banir)
+{
+    if (banir) Ban(playerid);
+    else Kick(playerid);
 }
 
 public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
